@@ -1,0 +1,16 @@
+name: release-apk
+on: [workflow_dispatch, push]
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl -fL -o Mushaf-Alshareef-v10.apk https://mushaf-alshareef.vercel.app/Mushaf-Alshareef-v10.apk
+          echo "49cc6693611444d36e8539c79d493358201772678410168949415bae70c346fb  Mushaf-Alshareef-v10.apk" | sha256sum -c -
+          gh release delete android-v10 --yes --cleanup-tag --repo ${{ github.repository }} || true
+          gh release create android-v10 Mushaf-Alshareef-v10.apk --title "المصحف الشريف v10 (Android)" --notes "تطبيق المصحف الشريف للأندرويد - تطوير محمد الأشقر. مجاني بالكامل." --repo ${{ github.repository }}
