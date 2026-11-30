@@ -1,0 +1,30 @@
+name: build-ios
+on: [workflow_dispatch, push]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Fetch kit
+        run: |
+          curl -fL -o kit.zip https://mushaf-alshareef.vercel.app/ios/kit.zip
+          unzip -q kit.zip -d kit
+      - name: Build
+        run: |
+          cd kit
+          [ -f build.sh ] || cd */
+          bash build.sh 2>&1 | tail -40
+          ls -la out
+          unzip -l out/Mushaf-unsigned.ipa | head -30
+          file Mushaf.app/Mushaf 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Mushaf-unsigned-ipa
+          path: kit/out/Mushaf-unsigned.ipa
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest kit/out/Mushaf-unsigned.ipa --title "Mushaf iOS unsigned IPA" --notes "Unsigned IPA. Install with AltStore or Sideloadly." --repo ${{ github.repository }}
